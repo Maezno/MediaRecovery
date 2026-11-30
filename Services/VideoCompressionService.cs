@@ -308,6 +308,14 @@ public class VideoCompressionService
             return new(false, "La verificación del archivo resultante falló (duración distinta o ilegible). Original intacto.", null, 0);
         }
 
+        // Nunca dejar un "comprimido" que no ahorre al menos un 10 %
+        long outBytes = new FileInfo(output).Length;
+        if (outBytes >= originalBytes * 0.9)
+        {
+            TryDelete(output);
+            return new(false, $"Omitido: el resultado ({outBytes / 1048576.0:F0} MB) no era más liviano que el original ({originalBytes / 1048576.0:F0} MB); se descartó.", null, 0);
+        }
+
         // Conservar fechas del original
         try
         {
@@ -366,6 +374,14 @@ public class VideoCompressionService
             bool useHevc = info.Codec == "hevc" || tenBit || info.Codec != "h264";
             int cq = quality switch { CompressionQuality.Alta => 20, CompressionQuality.Equilibrada => 23, _ => 26 };
             int maxMbps = quality switch { CompressionQuality.Alta => 40, CompressionQuality.Equilibrada => 25, _ => 15 };
+            // Tope relativo al bitrate real del original: 1080p tiene 1/4 de los píxeles de 4K, así que
+            // ~45/35/25 % del bitrate original alcanza. Evita que archivos muy comprimidos (iPhone) salgan más pesados.
+            double srcKbps = 0;
+            try { if (info.Duration > 0) srcKbps = new FileInfo(input).Length * 8.0 / 1000.0 / info.Duration; } catch { }
+            double factor = quality switch { CompressionQuality.Alta => 0.45, CompressionQuality.Equilibrada => 0.35, _ => 0.25 };
+            int maxK = maxMbps * 1000;
+            if (srcKbps > 0) maxK = (int)Math.Clamp(srcKbps * factor * 1.4, 2000, maxK);
+            int targetK = srcKbps > 0 ? (int)Math.Clamp(srcKbps * factor, 1500, maxK) : maxK / 2;
 
             string? gpuEnc = gpu ? await ResolveGpuEncoderAsync(useHevc, tenBit, ct) : null;
             _lastEncoderLabel = gpuEnc switch
@@ -377,19 +393,19 @@ public class VideoCompressionService
             };
 
             string pix = tenBit ? (gpuEnc != null ? "p010le" : "yuv420p10le") : (gpuEnc?.EndsWith("_qsv") == true ? "nv12" : "yuv420p");
-            string rc = $"-b:v 0 -maxrate {maxMbps}M -bufsize {maxMbps * 2}M";
+            string rc = $"-b:v 0 -maxrate {maxK}k -bufsize {maxK * 2}k";
 
             if (gpuEnc != null && gpuEnc.EndsWith("_amf"))
             {
                 // AMD: QP constante (misma escala que el CQ de NVENC), preset de máxima calidad
                 string prof = useHevc ? (tenBit ? "-profile:v main10" : "-profile:v main") : "-profile:v high";
-                video = $"-vf \"{scale},format={pix}{setParams}\" -c:v {gpuEnc} {prof} -usage transcoding -quality quality -rc cqp -qp_i {cq - 1} -qp_p {cq} -qp_b {cq + 1}" +
+                video = $"-vf \"{scale},format={pix}{setParams}\" -c:v {gpuEnc} {prof} -usage transcoding -quality quality -rc hqvbr -b:v {targetK}k -maxrate {maxK}k -bufsize {maxK * 2}k" +
                         (useHevc ? "" : " -bf 3");
             }
             else if (gpuEnc != null && gpuEnc.EndsWith("_qsv"))
             {
                 string prof = useHevc ? (tenBit ? "-profile:v main10" : "-profile:v main") : "-profile:v high";
-                video = $"-vf \"{scale},format={pix}{setParams}\" -c:v {gpuEnc} {prof} -preset veryslow -global_quality {cq} -maxrate {maxMbps}M -bufsize {maxMbps * 2}M";
+                video = $"-vf \"{scale},format={pix}{setParams}\" -c:v {gpuEnc} {prof} -preset veryslow -global_quality {cq} -maxrate {maxK}k -bufsize {maxK * 2}k";
             }
             else if (gpuEnc != null)
             {
@@ -401,11 +417,11 @@ public class VideoCompressionService
             {
                 int crf = cq - 1;
                 string hdrParams = info.IsHdr ? (info.ColorTransfer == "smpte2084" ? ":hdr10-opt=1:repeat-headers=1" : ":repeat-headers=1") : string.Empty;
-                video = $"-vf \"{scale},format={pix}{setParams}\" -c:v libx265 -preset slow -crf {crf} -profile:v {(tenBit ? "main10" : "main")} -x265-params \"log-level=error:vbv-maxrate={maxMbps * 1000}:vbv-bufsize={maxMbps * 2000}{hdrParams}\"";
+                video = $"-vf \"{scale},format={pix}{setParams}\" -c:v libx265 -preset slow -crf {crf} -profile:v {(tenBit ? "main10" : "main")} -x265-params \"log-level=error:vbv-maxrate={maxK}:vbv-bufsize={maxK * 2}{hdrParams}\"";
             }
             else
             {
-                video = $"-vf \"{scale},format={pix}{setParams}\" -c:v libx264 -preset slow -crf {cq - 2} -profile:v high -maxrate {maxMbps}M -bufsize {maxMbps * 2}M";
+                video = $"-vf \"{scale},format={pix}{setParams}\" -c:v libx264 -preset slow -crf {cq - 2} -profile:v high -maxrate {maxK}k -bufsize {maxK * 2}k";
             }
 
             if (useHevc) video += " -tag:v hvc1";
