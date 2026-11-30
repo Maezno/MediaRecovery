@@ -852,7 +852,7 @@
                                             <ComboBox Grid.Column="1" ItemsSource="{Binding CompressionQualityList}" SelectedIndex="{Binding CompressionQualityIndex}"/>
                                             <TextBlock Grid.Column="2" Text="Destino" Style="{StaticResource FieldLabel}" Margin="14,0,8,0"/>
                                             <ComboBox Grid.Column="3" ItemsSource="{Binding CompressionOutputList}" SelectedIndex="{Binding CompressionOutputIndex}"/>
-                                            <CheckBox Grid.Column="4" Content="GPU (NVENC)" IsChecked="{Binding CompressionUseGpu}" Foreground="{StaticResource BrushTextSecondary}" VerticalAlignment="Center" Margin="14,0,0,0" ToolTip="ProRes siempre se codifica por CPU"/>
+                                            <CheckBox Grid.Column="4" Content="Usar GPU" IsChecked="{Binding CompressionUseGpu}" Foreground="{StaticResource BrushTextSecondary}" VerticalAlignment="Center" Margin="14,0,0,0" ToolTip="Detecta automáticamente Nvidia (NVENC), AMD Radeon (AMF) o Intel (Quick Sync). Si no hay ninguna, usa CPU. ProRes siempre se codifica por CPU."/>
                                             <StackPanel Grid.Column="6" Orientation="Horizontal" Margin="12,0,0,0">
                                                 <Button Style="{StaticResource PrimaryButtonStyle}" Command="{Binding CompressSelectedCommand}" Margin="0,0,6,0">
                                                     <StackPanel Orientation="Horizontal">

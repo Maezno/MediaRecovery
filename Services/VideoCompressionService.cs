@@ -55,8 +55,27 @@ public record CompressionResult(bool Success, string Message, string? OutputPath
 public class VideoCompressionService
 {
     private readonly ProcessRunnerService _runner = new();
-    private bool? _hevcNvencAvailable;
-    private bool? _h264NvencAvailable;
+    private readonly Dictionary<string, bool> _encoderAvailable = new();
+    private string _lastEncoderLabel = "CPU";
+
+    /// <summary>
+    /// Detecta automáticamente el encoder por hardware disponible: Nvidia (NVENC), AMD Radeon (AMF)
+    /// o Intel (Quick Sync). Cada combinación encoder + formato se prueba una sola vez por sesión.
+    /// </summary>
+    private async Task<string?> ResolveGpuEncoderAsync(bool hevc, bool tenBit, CancellationToken ct)
+    {
+        string codec = hevc ? "hevc" : "h264";
+        foreach (var vendor in new[] { "nvenc", "amf", "qsv" })
+        {
+            string enc = $"{codec}_{vendor}";
+            string pix = tenBit ? "p010le" : (vendor == "qsv" ? "nv12" : "yuv420p");
+            string key = enc + "|" + pix;
+            if (!_encoderAvailable.TryGetValue(key, out bool ok))
+                _encoderAvailable[key] = ok = await TestEncoderAsync(enc, pix, ct);
+            if (ok) return enc;
+        }
+        return null;
+    }
 
     public const int TargetShortSide = 1080;
 
@@ -255,7 +274,7 @@ public class VideoCompressionService
         for (int attempt = 0; attempt < 2; attempt++)
         {
             string args = await BuildArgumentsAsync(input, output, info, quality, gpu, ct);
-            onLog?.Invoke($"[Inicio] {Path.GetFileName(input)} — {info.Codec.ToUpperInvariant()} {info.Width}×{info.Height} {info.HdrLabel} → 1080p ({(gpu && info.Codec != "prores" ? "GPU NVENC" : "CPU")})");
+            onLog?.Invoke($"[Inicio] {Path.GetFileName(input)} — {info.Codec.ToUpperInvariant()} {info.Width}×{info.Height} {info.HdrLabel} → 1080p ({_lastEncoderLabel})");
 
             bool diskFull = false;
             int exit = await RunFfmpegAsync(args, info.Duration, l => { if (l.Contains("No space left", StringComparison.OrdinalIgnoreCase)) diskFull = true; onLog?.Invoke(l); }, onProgress, ct);
@@ -270,9 +289,9 @@ public class VideoCompressionService
             TryDelete(output);
             if (diskFull || exit == -28)
                 return new(false, $"{DiskFullPrefix} no queda espacio libre en {Path.GetPathRoot(output)}", null, 0);
-            if (gpu && info.Codec != "prores")
+            if (gpu && info.Codec != "prores" && _lastEncoderLabel != "CPU")
             {
-                onLog?.Invoke("[GPU] Falló NVENC, reintentando por CPU...");
+                onLog?.Invoke($"[GPU] Falló {_lastEncoderLabel}, reintentando por CPU...");
                 gpu = false;
                 continue;
             }
@@ -348,20 +367,33 @@ public class VideoCompressionService
             int cq = quality switch { CompressionQuality.Alta => 20, CompressionQuality.Equilibrada => 23, _ => 26 };
             int maxMbps = quality switch { CompressionQuality.Alta => 40, CompressionQuality.Equilibrada => 25, _ => 15 };
 
-            bool nvencOk = false;
-            if (gpu)
+            string? gpuEnc = gpu ? await ResolveGpuEncoderAsync(useHevc, tenBit, ct) : null;
+            _lastEncoderLabel = gpuEnc switch
             {
-                if (useHevc) _hevcNvencAvailable ??= await TestEncoderAsync("hevc_nvenc", tenBit ? "p010le" : "yuv420p", ct);
-                else _h264NvencAvailable ??= await TestEncoderAsync("h264_nvenc", "yuv420p", ct);
-                nvencOk = useHevc ? _hevcNvencAvailable == true : _h264NvencAvailable == true;
-            }
+                null => "CPU",
+                _ when gpuEnc.EndsWith("_nvenc") => "GPU Nvidia NVENC",
+                _ when gpuEnc.EndsWith("_amf") => "GPU AMD AMF",
+                _ => "GPU Intel Quick Sync"
+            };
 
-            string pix = tenBit ? (nvencOk ? "p010le" : "yuv420p10le") : "yuv420p";
+            string pix = tenBit ? (gpuEnc != null ? "p010le" : "yuv420p10le") : (gpuEnc?.EndsWith("_qsv") == true ? "nv12" : "yuv420p");
             string rc = $"-b:v 0 -maxrate {maxMbps}M -bufsize {maxMbps * 2}M";
 
-            if (nvencOk)
+            if (gpuEnc != null && gpuEnc.EndsWith("_amf"))
             {
-                string enc = useHevc ? "hevc_nvenc" : "h264_nvenc";
+                // AMD: QP constante (misma escala que el CQ de NVENC), preset de máxima calidad
+                string prof = useHevc ? (tenBit ? "-profile:v main10" : "-profile:v main") : "-profile:v high";
+                video = $"-vf \"{scale},format={pix}{setParams}\" -c:v {gpuEnc} {prof} -usage transcoding -quality quality -rc cqp -qp_i {cq - 1} -qp_p {cq} -qp_b {cq + 1}" +
+                        (useHevc ? "" : " -bf 3");
+            }
+            else if (gpuEnc != null && gpuEnc.EndsWith("_qsv"))
+            {
+                string prof = useHevc ? (tenBit ? "-profile:v main10" : "-profile:v main") : "-profile:v high";
+                video = $"-vf \"{scale},format={pix}{setParams}\" -c:v {gpuEnc} {prof} -preset veryslow -global_quality {cq} -maxrate {maxMbps}M -bufsize {maxMbps * 2}M";
+            }
+            else if (gpuEnc != null)
+            {
+                string enc = gpuEnc;
                 string prof = useHevc ? (tenBit ? "-profile:v main10" : "-profile:v main") : "-profile:v high";
                 video = $"-vf \"{scale},format={pix}{setParams}\" -c:v {enc} {prof} -preset p7 -tune hq -rc vbr -cq {cq} {rc} -spatial-aq 1 -temporal-aq 1 -rc-lookahead 32 -bf 3";
             }
