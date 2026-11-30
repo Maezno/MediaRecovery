@@ -755,7 +755,9 @@
                                 <Grid.RowDefinitions>
                                     <RowDefinition Height="Auto"/>
                                     <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
                                     <RowDefinition Height="*"/>
+                                    <RowDefinition Height="Auto"/>
                                 </Grid.RowDefinitions>
 
                                 <!-- Filtro de palabra y filtro de orientación -->
@@ -807,15 +809,105 @@
                                     </Grid>
                                 </Border>
 
+                                <!-- Compresión a 1080p de los videos marcados -->
+                                <Border Grid.Row="1" Style="{StaticResource CardPanel}" Padding="10,8" Margin="0,0,0,8">
+                                    <Grid>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="Auto"/>
+                                        </Grid.RowDefinitions>
+
+                                        <!-- Fila 1: título + selección rápida -->
+                                        <DockPanel Grid.Row="0" LastChildFill="True">
+                                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                                <Button Style="{StaticResource SecondaryButtonStyle}" Command="{Binding SelectVertical4KCommand}" MinHeight="28" FontSize="12" Margin="0,0,6,0" ToolTip="Marca todos los videos verticales por encima de 1080p">
+                                                    <TextBlock Text="Marcar verticales 4K" FontSize="12" VerticalAlignment="Center"/>
+                                                </Button>
+                                                <Button Style="{StaticResource SecondaryButtonStyle}" Command="{Binding SelectAllVisibleCommand}" MinHeight="28" FontSize="12" Margin="0,0,6,0" ToolTip="Marca los videos visibles (según filtros) por encima de 1080p">
+                                                    <TextBlock Text="Marcar visibles" FontSize="12" VerticalAlignment="Center"/>
+                                                </Button>
+                                                <Button Style="{StaticResource SecondaryButtonStyle}" Command="{Binding ClearSelectionCommand}" MinHeight="28" FontSize="12">
+                                                    <TextBlock Text="Desmarcar todo" FontSize="12" VerticalAlignment="Center"/>
+                                                </Button>
+                                            </StackPanel>
+                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                <Path Style="{StaticResource BootstrapIcon}" Data="{StaticResource IconBolt}"/>
+                                                <TextBlock Text="Comprimir a 1080p" Style="{StaticResource FieldLabel}" FontWeight="SemiBold" Foreground="{StaticResource BrushTextPrimary}"/>
+                                            </StackPanel>
+                                        </DockPanel>
+
+                                        <!-- Fila 2: opciones + acción principal (los combos se adaptan al ancho) -->
+                                        <Grid Grid.Row="1" Margin="0,8,0,0">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="*" MinWidth="120" MaxWidth="190"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="*" MinWidth="140" MaxWidth="240"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Grid.Column="0" Text="Calidad" Style="{StaticResource FieldLabel}" Margin="0,0,8,0"/>
+                                            <ComboBox Grid.Column="1" ItemsSource="{Binding CompressionQualityList}" SelectedIndex="{Binding CompressionQualityIndex}"/>
+                                            <TextBlock Grid.Column="2" Text="Destino" Style="{StaticResource FieldLabel}" Margin="14,0,8,0"/>
+                                            <ComboBox Grid.Column="3" ItemsSource="{Binding CompressionOutputList}" SelectedIndex="{Binding CompressionOutputIndex}"/>
+                                            <CheckBox Grid.Column="4" Content="GPU (NVENC)" IsChecked="{Binding CompressionUseGpu}" Foreground="{StaticResource BrushTextSecondary}" VerticalAlignment="Center" Margin="14,0,0,0" ToolTip="ProRes siempre se codifica por CPU"/>
+                                            <StackPanel Grid.Column="6" Orientation="Horizontal" Margin="12,0,0,0">
+                                                <Button Style="{StaticResource PrimaryButtonStyle}" Command="{Binding CompressSelectedCommand}" Margin="0,0,6,0">
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <Path Style="{StaticResource BootstrapIcon}" Data="{StaticResource IconPlay}" Fill="#15181E"/>
+                                                        <TextBlock Text="Comprimir marcados" Foreground="#15181E" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                                    </StackPanel>
+                                                </Button>
+                                                <Button Style="{StaticResource SecondaryButtonStyle}" Command="{Binding CancelCompressionCommand}">
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <Path Style="{StaticResource BootstrapIcon}" Data="{StaticResource IconStop}"/>
+                                                        <TextBlock Text="Detener" VerticalAlignment="Center"/>
+                                                    </StackPanel>
+                                                </Button>
+                                            </StackPanel>
+                                        </Grid>
+
+                                        <!-- Fila 3: resumen + progreso + acción destructiva separada -->
+                                        <Grid Grid.Row="2" Margin="0,10,0,0">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Grid.Column="0" Text="{Binding SelectionSummary}" Foreground="{StaticResource BrushTextSecondary}" FontSize="11" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                                            <ProgressBar Grid.Column="1" Height="5" Value="{Binding CompressionProgress}" Maximum="100" Background="{StaticResource BrushBgTertiary}" Foreground="{StaticResource BrushSuccess}" VerticalAlignment="Center"/>
+                                            <StackPanel Grid.Column="2" Orientation="Horizontal" Margin="16,0,0,0">
+                                            <TextBlock Text="{Binding HistoryTotals}" Foreground="{StaticResource BrushTextMuted}" FontSize="11" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                            <Button Style="{StaticResource SecondaryButtonStyle}" Command="{Binding OpenHistoryCommand}" MinHeight="28" FontSize="12" Margin="0,0,10,0"
+                                                    ToolTip="Abre el registro permanente (CSV, se abre con Excel) de cada compresión y cada original borrado, con el espacio liberado">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <Path Style="{StaticResource BootstrapIcon}" Data="{StaticResource IconClipboard}" Fill="{StaticResource BrushTextPrimary}"/>
+                                                    <TextBlock Text="Historial" FontSize="12" VerticalAlignment="Center"/>
+                                                </StackPanel>
+                                            </Button>
+                                            <Button Style="{StaticResource DangerButtonStyle}" Command="{Binding DeleteConvertedOriginalsCommand}" MinHeight="28" FontSize="12"
+                                                    ToolTip="Verifica cada 1080p generado y envía a la Papelera los originales 4K que ya fueron convertidos correctamente">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <Path Style="{StaticResource BootstrapIcon}" Data="{StaticResource IconTrash}" Fill="#F4F4F5"/>
+                                                    <TextBlock Text="Borrar originales 4K ya convertidos" Foreground="#F4F4F5" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                                </StackPanel>
+                                            </Button>
+                                            </StackPanel>
+                                        </Grid>
+                                    </Grid>
+                                </Border>
+
                                 <!-- Barra de progreso y métricas -->
-                                <DockPanel Grid.Row="1" Margin="0,0,0,6">
+                                <DockPanel Grid.Row="2" Margin="0,0,0,6">
                                     <ProgressBar DockPanel.Dock="Top" Height="5" Value="{Binding ScanProgress}" Maximum="100" Margin="0,0,0,4" Background="{StaticResource BrushBgTertiary}" Foreground="{StaticResource BrushAccent}"/>
                                     <TextBlock DockPanel.Dock="Right" Text="{Binding MetricsText}" Foreground="{StaticResource BrushAccent}" FontWeight="SemiBold" FontSize="11" Margin="8,0,0,0"/>
                                     <TextBlock Text="{Binding StatusText}" Foreground="{StaticResource BrushTextSecondary}" FontSize="11" TextTrimming="CharacterEllipsis"/>
                                 </DockPanel>
 
                                 <!-- Listado de resultados con filtro en tiempo real -->
-                                <Border Grid.Row="2" Style="{StaticResource TablePanel}">
+                                <Border Grid.Row="3" Style="{StaticResource TablePanel}">
                                     <ListView ItemsSource="{Binding FilteredOrientationVideos}" SelectedItem="{Binding SelectedMetadataItem}" Background="Transparent" BorderThickness="0">
                                         <ListView.ItemContainerStyle>
                                             <Style TargetType="ListViewItem" BasedOn="{StaticResource {x:Type ListViewItem}}">
@@ -824,6 +916,13 @@
                                         </ListView.ItemContainerStyle>
                                         <ListView.View>
                                             <GridView>
+                                                <GridViewColumn Width="34">
+                                                    <GridViewColumn.CellTemplate>
+                                                        <DataTemplate>
+                                                            <CheckBox IsChecked="{Binding IsSelected, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding IsAbove1080p}" ToolTip="Marcar para comprimir a 1080p"/>
+                                                        </DataTemplate>
+                                                    </GridViewColumn.CellTemplate>
+                                                </GridViewColumn>
                                                 <GridViewColumn Header="Archivo" DisplayMemberBinding="{Binding FileName}" Width="200"/>
                                                 <GridViewColumn Header="Orientación" Width="105">
                                                     <GridViewColumn.CellTemplate>
@@ -850,12 +949,18 @@
                                                 <GridViewColumn Header="Resolución" DisplayMemberBinding="{Binding Resolution}" Width="90"/>
                                                 <GridViewColumn Header="Duración" DisplayMemberBinding="{Binding DurationFormatted}" Width="75"/>
                                                 <GridViewColumn Header="Tamaño" DisplayMemberBinding="{Binding SizeFormatted}" Width="85"/>
+                                                <GridViewColumn Header="Compresión" DisplayMemberBinding="{Binding CompressionStatus}" Width="150"/>
                                                 <GridViewColumn Header="Dispositivo / Origen" DisplayMemberBinding="{Binding DeviceModel}" Width="180"/>
                                                 <GridViewColumn Header="Carpeta" DisplayMemberBinding="{Binding Directory}" Width="320"/>
                                             </GridView>
                                         </ListView.View>
                                     </ListView>
                                 </Border>
+
+                                <!-- Registro de compresión -->
+                                <Expander Grid.Row="4" Header="Registro de compresión" Foreground="{StaticResource BrushTextSecondary}" Margin="0,6,0,0">
+                                    <TextBox Text="{Binding CompressionLog, Mode=OneWay}" IsReadOnly="True" Height="120" FontFamily="Consolas" FontSize="11" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"/>
+                                </Expander>
                             </Grid>
                         </TabItem>
 

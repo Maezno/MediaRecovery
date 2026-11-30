@@ -14,6 +14,8 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        MediaRecovery.Helpers.ListViewSorting.Register();
+        MediaRecovery.Helpers.ListViewContextMenu.Register();
         DataObject.AddPastingHandler(this, OnGlobalTextBoxPasting);
         CommandManager.AddPreviewExecutedHandler(this, OnPreviewPasteExecuted);
         CommandManager.AddPreviewCanExecuteHandler(this, OnPreviewPasteCanExecute);
