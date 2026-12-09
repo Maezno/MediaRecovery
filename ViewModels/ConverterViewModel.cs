@@ -112,10 +112,7 @@ public class ConverterViewModel : ViewModelBase
             {
                 if (!string.IsNullOrWhiteSpace(sanitized) && File.Exists(sanitized))
                 {
-                    string dir = Path.GetDirectoryName(sanitized) ?? "";
-                    string baseName = Path.GetFileNameWithoutExtension(sanitized);
-                    string targetExt = SelectedCodec.Contains("ProRes", StringComparison.OrdinalIgnoreCase) ? ".mov" : ".mp4";
-                    OutputFile = Path.Combine(dir, $"{baseName}_converted{targetExt}");
+                    OutputFile = BuildOutputPath(sanitized, Path.GetDirectoryName(sanitized) ?? "");
                 }
 
                 _ = CheckIntegrityAsync(sanitized);
@@ -173,11 +170,7 @@ public class ConverterViewModel : ViewModelBase
         {
             if (SetField(ref _selectedCodec, value))
             {
-                if (!string.IsNullOrWhiteSpace(OutputFile))
-                {
-                    string targetExt = value.Contains("ProRes", StringComparison.OrdinalIgnoreCase) ? ".mov" : ".mp4";
-                    OutputFile = Path.ChangeExtension(OutputFile, targetExt);
-                }
+                RefreshOutputExtension();
 
                 if (value.Contains("ProRes", StringComparison.OrdinalIgnoreCase) && _detectedInterlaced != false)
                 {
@@ -455,9 +448,79 @@ public class ConverterViewModel : ViewModelBase
 
     private string MapCodecChoice()
     {
+        if (SelectedCodec.Contains("LED")) return "led";
+        if (SelectedCodec.Contains("Copiar")) return "copy";
+        if (SelectedCodec.Contains("VP9")) return "vp9";
+        if (SelectedCodec.Contains("Xvid")) return "xvid";
         if (SelectedCodec.Contains("HEVC") || SelectedCodec.Contains("H.265")) return "h265";
         if (SelectedCodec.Contains("ProRes")) return "prores";
         return "h264";
+    }
+
+    // ───────────── Opciones avanzadas (traídas de la versión móvil) ─────────────
+    private static readonly string[] ContainerKeys = ["auto", "mp4", "mkv", "mov", "webm", "avi"];
+    private static readonly string[] ResolutionKeys = ["original", "2160", "1440", "1080", "720", "480"];
+    private static readonly string[] AspectKeys = ["original", "16:9", "9:16", "4:3", "1:1", "3:2"];
+    private static readonly int?[] FpsKeys = [null, 24, 25, 30, 50, 60];
+    private static readonly string[] AudioCodecKeys = ["aac", "mp3", "opus", "copy"];
+    private static readonly int[] AudioBitrateKeys = [320, 256, 192, 128, 96, 64];
+    private static readonly string[] AudioChannelKeys = ["mix", "stereo", "mono", "original"];
+    private static readonly int?[] SampleRateKeys = [null, 48000, 44100, 22050];
+    private static readonly string[] AudioOnlyKeys = ["mp3", "m4a", "opus", "flac", "wav"];
+
+    private int _advContainerIndex, _advResolutionIndex, _advAspectIndex, _advAspectFitIndex, _advFpsIndex,
+                _advAudioCodecIndex, _advAudioBitrateIndex, _advAudioChannelsIndex, _advSampleRateIndex, _advAudioOnlyFormatIndex;
+    private bool _audioOnly;
+
+    public int AdvContainerIndex { get => _advContainerIndex; set { if (SetField(ref _advContainerIndex, value)) RefreshOutputExtension(); } }
+    public int AdvResolutionIndex { get => _advResolutionIndex; set => SetField(ref _advResolutionIndex, value); }
+    public int AdvAspectIndex { get => _advAspectIndex; set => SetField(ref _advAspectIndex, value); }
+    public int AdvAspectFitIndex { get => _advAspectFitIndex; set => SetField(ref _advAspectFitIndex, value); }
+    public int AdvFpsIndex { get => _advFpsIndex; set => SetField(ref _advFpsIndex, value); }
+    public int AdvAudioCodecIndex { get => _advAudioCodecIndex; set => SetField(ref _advAudioCodecIndex, value); }
+    public int AdvAudioBitrateIndex { get => _advAudioBitrateIndex; set => SetField(ref _advAudioBitrateIndex, value); }
+    public int AdvAudioChannelsIndex { get => _advAudioChannelsIndex; set => SetField(ref _advAudioChannelsIndex, value); }
+    public int AdvSampleRateIndex { get => _advSampleRateIndex; set => SetField(ref _advSampleRateIndex, value); }
+    public int AdvAudioOnlyFormatIndex { get => _advAudioOnlyFormatIndex; set { if (SetField(ref _advAudioOnlyFormatIndex, value)) RefreshOutputExtension(); } }
+    public bool AudioOnly { get => _audioOnly; set { if (SetField(ref _audioOnly, value)) { OnPropertyChanged(nameof(IsVideoMode)); RefreshOutputExtension(); } } }
+    public bool IsVideoMode => !AudioOnly;
+
+    private static T Pick<T>(T[] arr, int i) => arr[Math.Clamp(i, 0, arr.Length - 1)];
+
+    private ConversionJob BuildJob(string input, string output, DeinterlaceMode deint, bool useRange = false, string? start = null, string? end = null) =>
+        new(input, output,
+            Codec: MapCodecChoice(),
+            BitrateMbps: BitrateMbps,
+            Gpu: MapGpuChoice(),
+            Deint: deint,
+            IncludeAudio: IncludeAudio,
+            Resolution: Pick(ResolutionKeys, AdvResolutionIndex),
+            UseTimeRange: useRange,
+            StartTime: start,
+            EndTime: end,
+            Container: Pick(ContainerKeys, AdvContainerIndex),
+            AspectRatio: Pick(AspectKeys, AdvAspectIndex),
+            AspectCrop: AdvAspectFitIndex == 1,
+            Fps: Pick(FpsKeys, AdvFpsIndex),
+            AudioCodec: Pick(AudioCodecKeys, AdvAudioCodecIndex),
+            AudioBitrateKbps: Pick(AudioBitrateKeys, AdvAudioBitrateIndex),
+            AudioChannels: Pick(AudioChannelKeys, AdvAudioChannelsIndex),
+            SampleRate: Pick(SampleRateKeys, AdvSampleRateIndex),
+            AudioOnly: AudioOnly,
+            AudioOnlyFormat: Pick(AudioOnlyKeys, AdvAudioOnlyFormatIndex));
+
+    /// <summary>Nombre de salida según el modo: "_audio" al extraer audio, "_converted" al convertir video.</summary>
+    private string BuildOutputPath(string input, string folder)
+    {
+        var (ext, _, _) = VideoConverterService.ResolveContainer(BuildJob(input, input, DeinterlaceMode.Progressive));
+        string suffix = AudioOnly ? "_audio" : "_converted";
+        return Path.Combine(folder, Path.GetFileNameWithoutExtension(input) + suffix + ext);
+    }
+
+    private void RefreshOutputExtension()
+    {
+        if (string.IsNullOrWhiteSpace(SourceFile) || !File.Exists(SourceFile)) return;
+        OutputFile = BuildOutputPath(SourceFile, string.IsNullOrWhiteSpace(OutputFile) ? Path.GetDirectoryName(SourceFile)! : Path.GetDirectoryName(OutputFile)!);
     }
 
     private async Task StartSingleConvertAsync()
@@ -481,19 +544,7 @@ public class ConverterViewModel : ViewModelBase
 
         try
         {
-            var job = new ConversionJob(
-                SourceFile,
-                OutputFile,
-                Codec: MapCodecChoice(),
-                BitrateMbps: BitrateMbps,
-                Gpu: MapGpuChoice(),
-                Deint: MapDeintMode(),
-                IncludeAudio: IncludeAudio,
-                Resolution: SelectedResolution.Equals("Original", StringComparison.OrdinalIgnoreCase) ? "original" : SelectedResolution,
-                UseTimeRange: ConvertCut,
-                StartTime: startTime,
-                EndTime: endTime
-            );
+            var job = BuildJob(SourceFile, OutputFile, MapDeintMode(), ConvertCut, startTime, endTime);
 
             int code = await _converter.ConvertVideoAsync(
                 job,
@@ -557,8 +608,7 @@ public class ConverterViewModel : ViewModelBase
                     ? Path.GetDirectoryName(item.FilePath)!
                     : BatchOutputFolder;
 
-                string outExt = MapCodecChoice() == "prores" ? ".mov" : ".mp4";
-                string outPath = Path.Combine(destFolder, $"{Path.GetFileNameWithoutExtension(item.FilePath)}_converted{outExt}");
+                string outPath = BuildOutputPath(item.FilePath, destFolder);
 
                 DeinterlaceMode deint = MapDeintMode();
                 if (SelectedDeinterlace == SmartLabel)
@@ -576,16 +626,7 @@ public class ConverterViewModel : ViewModelBase
                     AppendLog($"[{item.FileName}] Detección: {scan?.Codec.ToUpperInvariant() ?? "?"} {desc}");
                 }
 
-                var job = new ConversionJob(
-                    item.FilePath,
-                    outPath,
-                    Codec: MapCodecChoice(),
-                    BitrateMbps: BitrateMbps,
-                    Gpu: MapGpuChoice(),
-                    Deint: deint,
-                    IncludeAudio: IncludeAudio,
-                    Resolution: SelectedResolution.Equals("Original", StringComparison.OrdinalIgnoreCase) ? "original" : SelectedResolution
-                );
+                var job = BuildJob(item.FilePath, outPath, deint);
 
                 int code = await _converter.ConvertVideoAsync(
                     job,

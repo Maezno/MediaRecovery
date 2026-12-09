@@ -4,27 +4,27 @@
     <BooleanToVisibilityConverter x:Key="BoolToVis"/>
 
     <!-- Paleta "Soft Slate": oscuro neutro de bajo contraste, acentos desaturados para no cansar la vista -->
-    <Color x:Key="ColorBgPrimary">#1C1E24</Color>
-    <Color x:Key="ColorBgSecondary">#23262E</Color>
-    <Color x:Key="ColorBgTertiary">#2B2F38</Color>
-    <Color x:Key="ColorBgInput">#1F2128</Color>
-    <Color x:Key="ColorBgLog">#18191E</Color>
-    <Color x:Key="ColorBorder">#363A45</Color>
-    <Color x:Key="ColorBorderSoft">#2C3039</Color>
-    <Color x:Key="ColorTextPrimary">#D3D6DC</Color>
-    <Color x:Key="ColorTextSecondary">#8D94A3</Color>
-    <Color x:Key="ColorTextMuted">#666C7A</Color>
-    <Color x:Key="ColorAccent">#7AA5D6</Color>
-    <Color x:Key="ColorAccentHover">#8FB4DE</Color>
-    <Color x:Key="ColorAccentSoft">#2A3646</Color>
-    <Color x:Key="ColorSuccess">#82B98A</Color>
-    <Color x:Key="ColorSuccessStrong">#4E8A5A</Color>
-    <Color x:Key="ColorWarning">#D2AA66</Color>
-    <Color x:Key="ColorWarningStrong">#A9813E</Color>
-    <Color x:Key="ColorDanger">#D7837B</Color>
-    <Color x:Key="ColorDangerStrong">#A8524B</Color>
-    <Color x:Key="ColorDangerSoft">#33252A</Color>
-    <Color x:Key="ColorLogText">#AFC3D9</Color>
+    <Color x:Key="ColorBgPrimary">#1A1A1A</Color>
+    <Color x:Key="ColorBgSecondary">#262626</Color>
+    <Color x:Key="ColorBgTertiary">#333333</Color>
+    <Color x:Key="ColorBgInput">#1E1E1E</Color>
+    <Color x:Key="ColorBgLog">#141414</Color>
+    <Color x:Key="ColorBorder">#454545</Color>
+    <Color x:Key="ColorBorderSoft">#363636</Color>
+    <Color x:Key="ColorTextPrimary">#F3F3F3</Color>
+    <Color x:Key="ColorTextSecondary">#BDBDBD</Color>
+    <Color x:Key="ColorTextMuted">#8C8C8C</Color>
+    <Color x:Key="ColorAccent">#3D8BDB</Color>
+    <Color x:Key="ColorAccentHover">#5AA0E6</Color>
+    <Color x:Key="ColorAccentSoft">#1E3A58</Color>
+    <Color x:Key="ColorSuccess">#6CCB7E</Color>
+    <Color x:Key="ColorSuccessStrong">#2E8B45</Color>
+    <Color x:Key="ColorWarning">#E3B341</Color>
+    <Color x:Key="ColorWarningStrong">#B8860B</Color>
+    <Color x:Key="ColorDanger">#F1707A</Color>
+    <Color x:Key="ColorDangerStrong">#C42B1C</Color>
+    <Color x:Key="ColorDangerSoft">#3B1E1E</Color>
+    <Color x:Key="ColorLogText">#CFE3F7</Color>
 
     <!-- Brushes -->
     <SolidColorBrush x:Key="BrushBgPrimary" Color="{StaticResource ColorBgPrimary}"/>
@@ -48,12 +48,12 @@
     <SolidColorBrush x:Key="BrushDangerStrong" Color="{StaticResource ColorDangerStrong}"/>
     <SolidColorBrush x:Key="BrushDangerSoft" Color="{StaticResource ColorDangerSoft}"/>
     <SolidColorBrush x:Key="BrushLogText" Color="{StaticResource ColorLogText}"/>
-    <SolidColorBrush x:Key="BrushRowAlt" Color="#20232A"/>
-    <SolidColorBrush x:Key="BrushRowHover" Color="#2A2E37"/>
-    <SolidColorBrush x:Key="BrushRowSelected" Color="#2F3B4C"/>
+    <SolidColorBrush x:Key="BrushRowAlt" Color="#202020"/>
+    <SolidColorBrush x:Key="BrushRowHover" Color="#2E2E2E"/>
+    <SolidColorBrush x:Key="BrushRowSelected" Color="#1E3A58"/>
 
     <!-- Esquina entre scrollbars (evita el cuadrado claro de Windows) -->
-    <SolidColorBrush x:Key="{x:Static SystemColors.ControlBrushKey}" Color="#23262E"/>
+    <SolidColorBrush x:Key="{x:Static SystemColors.ControlBrushKey}" Color="#262626"/>
 
     <!-- Global TextBlock (sin afectar los TextBlock dentro de botones o pestañas que heredan su propio Foreground) -->
     <Style TargetType="TextBlock">
@@ -96,7 +96,7 @@
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Bd" Property="BorderBrush" Value="#454A57"/>
+                            <Setter TargetName="Bd" Property="BorderBrush" Value="#5A5A5A"/>
                         </Trigger>
                         <Trigger Property="IsFocused" Value="True">
                             <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource BrushAccent}"/>
@@ -125,7 +125,7 @@
         </Grid>
         <ControlTemplate.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="Border" Property="BorderBrush" Value="#454A57"/>
+                <Setter TargetName="Border" Property="BorderBrush" Value="#5A5A5A"/>
                 <Setter TargetName="Arrow" Property="Fill" Value="{StaticResource BrushTextPrimary}"/>
             </Trigger>
             <Trigger Property="IsChecked" Value="True">
@@ -202,13 +202,13 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Thumb">
-                    <Border x:Name="T" Background="#454A56" CornerRadius="4"/>
+                    <Border x:Name="T" Background="#555555" CornerRadius="4"/>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="T" Property="Background" Value="#5A606E"/>
+                            <Setter TargetName="T" Property="Background" Value="#6E6E6E"/>
                         </Trigger>
                         <Trigger Property="IsDragging" Value="True">
-                            <Setter TargetName="T" Property="Background" Value="#6B7281"/>
+                            <Setter TargetName="T" Property="Background" Value="#858585"/>
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -364,8 +364,8 @@
                 <ControlTemplate TargetType="CheckBox">
                     <StackPanel Orientation="Horizontal" Background="Transparent">
                         <Border x:Name="Box" Width="16" Height="16" CornerRadius="4" VerticalAlignment="Center"
-                                Background="{StaticResource BrushBgInput}" BorderBrush="#565C6B" BorderThickness="1.2">
-                            <Path x:Name="Check" Data="M 3 8 L 6.5 11.5 L 13 4.5" Stroke="#1C1E24" StrokeThickness="2"
+                                Background="{StaticResource BrushBgInput}" BorderBrush="#6A6A6A" BorderThickness="1.2">
+                            <Path x:Name="Check" Data="M 3 8 L 6.5 11.5 L 13 4.5" Stroke="#FFFFFF" StrokeThickness="2"
                                   Visibility="Collapsed" Margin="-1"/>
                         </Border>
                         <ContentPresenter Margin="8,0,0,0" VerticalAlignment="Center"/>
@@ -399,7 +399,7 @@
                 <ControlTemplate TargetType="RadioButton">
                     <StackPanel Orientation="Horizontal" Background="Transparent">
                         <Border x:Name="Outer" Width="16" Height="16" CornerRadius="8" VerticalAlignment="Center"
-                                Background="{StaticResource BrushBgInput}" BorderBrush="#565C6B" BorderThickness="1.2">
+                                Background="{StaticResource BrushBgInput}" BorderBrush="#6A6A6A" BorderThickness="1.2">
                             <Ellipse x:Name="Dot" Width="8" Height="8" Fill="{StaticResource BrushAccent}" Visibility="Collapsed"/>
                         </Border>
                         <ContentPresenter Margin="8,0,0,0" VerticalAlignment="Center"/>
@@ -424,7 +424,7 @@
     <!-- Botones -->
     <Style x:Key="PrimaryButtonStyle" TargetType="Button">
         <Setter Property="Background" Value="{StaticResource BrushAccent}"/>
-        <Setter Property="Foreground" Value="#15181E"/>
+        <Setter Property="Foreground" Value="#FFFFFF"/>
         <Setter Property="FontWeight" Value="SemiBold"/>
         <Setter Property="FontSize" Value="13"/>
         <Setter Property="Padding" Value="14,0"/>
@@ -471,11 +471,11 @@
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="border" Property="Background" Value="#353A45"/>
-                            <Setter TargetName="border" Property="BorderBrush" Value="#4A505D"/>
+                            <Setter TargetName="border" Property="Background" Value="#3D3D3D"/>
+                            <Setter TargetName="border" Property="BorderBrush" Value="#555555"/>
                         </Trigger>
                         <Trigger Property="IsPressed" Value="True">
-                            <Setter TargetName="border" Property="Background" Value="#2F333D"/>
+                            <Setter TargetName="border" Property="Background" Value="#363636"/>
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter TargetName="border" Property="Opacity" Value="0.4"/>
@@ -571,21 +571,22 @@
     <Style TargetType="TabItem">
         <Setter Property="Foreground" Value="{StaticResource BrushTextSecondary}"/>
         <Setter Property="FontSize" Value="13"/>
-        <Setter Property="FontWeight" Value="SemiBold"/>
         <Setter Property="Padding" Value="14,9"/>
         <Setter Property="Cursor" Value="Hand"/>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="TabItem">
-                    <Border x:Name="border" Background="Transparent" BorderThickness="0,0,0,2" BorderBrush="Transparent"
-                            Margin="0,0,2,-1" Padding="{TemplateBinding Padding}">
-                        <ContentPresenter ContentSource="Header" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    <Border x:Name="border" Background="Transparent" BorderThickness="0,0,0,3" BorderBrush="Transparent" CornerRadius="6,6,0,0"
+                            Margin="0,0,4,-1" Padding="{TemplateBinding Padding}">
+                        <ContentPresenter ContentSource="Header" HorizontalAlignment="Center" VerticalAlignment="Center" TextElement.FontWeight="SemiBold"/>
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="border" Property="Background" Value="{StaticResource BrushRowHover}"/>
                             <Setter Property="Foreground" Value="{StaticResource BrushTextPrimary}"/>
                         </Trigger>
                         <Trigger Property="IsSelected" Value="True">
+                            <Setter TargetName="border" Property="Background" Value="{StaticResource BrushAccentSoft}"/>
                             <Setter TargetName="border" Property="BorderBrush" Value="{StaticResource BrushAccent}"/>
                             <Setter Property="Foreground" Value="{StaticResource BrushTextPrimary}"/>
                         </Trigger>
@@ -630,7 +631,7 @@
                             <ControlTemplate TargetType="TabItem">
                                 <Grid Margin="0,1">
                                     <Border x:Name="bg" Background="Transparent" CornerRadius="6" Padding="10,8">
-                                        <ContentPresenter ContentSource="Header" VerticalAlignment="Center"/>
+                                        <ContentPresenter x:Name="hdr" ContentSource="Header" VerticalAlignment="Center"/>
                                     </Border>
                                     <Border x:Name="bar" Width="3" CornerRadius="2" HorizontalAlignment="Left" Margin="0,7"
                                             Background="{StaticResource BrushAccent}" Visibility="Hidden"/>
@@ -644,7 +645,7 @@
                                         <Setter TargetName="bg" Property="Background" Value="{StaticResource BrushAccentSoft}"/>
                                         <Setter TargetName="bar" Property="Visibility" Value="Visible"/>
                                         <Setter Property="Foreground" Value="{StaticResource BrushTextPrimary}"/>
-                                        <Setter Property="FontWeight" Value="SemiBold"/>
+                                        <Setter TargetName="hdr" Property="TextElement.FontWeight" Value="SemiBold"/>
                                     </Trigger>
                                 </ControlTemplate.Triggers>
                             </ControlTemplate>
@@ -658,11 +659,11 @@
     <!-- Card Container -->
     <Style x:Key="CardPanel" TargetType="Border">
         <Setter Property="Background" Value="{StaticResource BrushBgSecondary}"/>
-        <Setter Property="BorderBrush" Value="{StaticResource BrushBorderSoft}"/>
+        <Setter Property="BorderBrush" Value="{StaticResource BrushBorder}"/>
         <Setter Property="BorderThickness" Value="1"/>
         <Setter Property="CornerRadius" Value="8"/>
-        <Setter Property="Padding" Value="10,8"/>
-        <Setter Property="Margin" Value="0,0,0,8"/>
+        <Setter Property="Padding" Value="14,12"/>
+        <Setter Property="Margin" Value="0,0,0,10"/>
     </Style>
 
     <!-- Contenedor de tabla de resultados -->
@@ -722,6 +723,7 @@
     <StreamGeometry x:Key="IconCloudDrop">M7.646 10.854a.5.5 0 0 0 .708 0l2-2a.5.5 0 0 0-.708-.708L8.5 9.293V5.5a.5.5 0 0 0-1 0v3.793L6.354 8.146a.5.5 0 1 0-.708.708z M4.406 3.342A5.53 5.53 0 0 1 8 2c2.69 0 4.923 2 5.166 4.579C14.758 6.804 16 8.137 16 9.773 16 11.569 14.502 13 12.687 13H3.781C1.708 13 0 11.366 0 9.318c0-1.763 1.266-3.223 2.942-3.593.143-.863.698-1.723 1.464-2.383m.653.757c-.757.653-1.153 1.44-1.153 2.056v.448l-.445.049C2.064 6.805 1 7.952 1 9.318 1 10.785 2.23 12 3.781 12h8.906C13.98 12 15 10.988 15 9.773c0-1.216-1.02-2.228-2.313-2.228h-.5v-.5C12.188 4.825 10.328 3 8 3a4.53 4.53 0 0 0-2.941 1.1z</StreamGeometry>
     <!-- bi-film -->
     <StreamGeometry x:Key="IconFilm">M0 1a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H1a1 1 0 0 1-1-1zm4 0v6h8V1zm8 8H4v6h8zM1 1v2h2V1zm2 3H1v2h2zM1 7v2h2V7zm2 3H1v2h2zm-2 3v2h2v-2zM15 1h-2v2h2zm-2 3v2h2V4zm2 3h-2v2h2zm-2 3v2h2v-2zm2 3h-2v2h2z</StreamGeometry>
+    <StreamGeometry x:Key="IconSliders">F1 M11.5 2a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3M9.05 3a2.5 2.5 0 0 1 4.9 0H16v1h-2.05a2.5 2.5 0 0 1-4.9 0H0V3zM4.5 7a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3M2.05 8a2.5 2.5 0 0 1 4.9 0H16v1H6.95a2.5 2.5 0 0 1-4.9 0H0V8zm9.45 4a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3m-2.45 1a2.5 2.5 0 0 1 4.9 0H16v1h-2.05a2.5 2.5 0 0 1-4.9 0H0v-1z</StreamGeometry>
     <!-- bi-grid-1x2 -->
     <StreamGeometry x:Key="IconLibrary">M6 1H1v14h5zm9 0h-5v5h5zm0 9v5h-5v-5zM0 1a1 1 0 0 1 1-1h5a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H1a1 1 0 0 1-1-1zm9 0a1 1 0 0 1 1-1h5a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1h-5a1 1 0 0 1-1-1zm1 8a1 1 0 0 0-1 1v5a1 1 0 0 0 1 1h5a1 1 0 0 0 1-1v-5a1 1 0 0 0-1-1z</StreamGeometry>
 

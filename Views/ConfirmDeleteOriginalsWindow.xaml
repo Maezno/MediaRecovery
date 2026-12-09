@@ -17,7 +17,7 @@
         </Grid.RowDefinitions>
 
         <!-- Encabezado de advertencia -->
-        <Border Grid.Row="0" Background="#33252A" BorderBrush="{StaticResource BrushDangerStrong}" BorderThickness="1" CornerRadius="8" Padding="14,12">
+        <Border Grid.Row="0" Background="#3B1E1E" BorderBrush="{StaticResource BrushDangerStrong}" BorderThickness="1" CornerRadius="8" Padding="14,12">
             <DockPanel>
                 <Path DockPanel.Dock="Left" Data="{StaticResource IconWarning}" Fill="{StaticResource BrushDanger}" Stretch="Uniform" Width="28" Height="28" Margin="0,0,14,0" VerticalAlignment="Top"/>
                 <StackPanel>

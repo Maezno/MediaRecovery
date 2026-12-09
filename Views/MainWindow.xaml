@@ -143,7 +143,7 @@
                             VerticalAlignment="Center">
                         <StackPanel Orientation="Horizontal">
                             <Path Style="{StaticResource BootstrapIcon}" Data="{StaticResource IconDownload}" Width="11.5" Height="11.5" Margin="0,0,5,0"/>
-                            <TextBlock Text="{Binding UpdateButtonText}" FontSize="11" FontWeight="SemiBold" Foreground="#15181E" VerticalAlignment="Center"/>
+                            <TextBlock Text="{Binding UpdateButtonText}" FontSize="11" FontWeight="SemiBold" Foreground="#FFFFFF" VerticalAlignment="Center"/>
                         </StackPanel>
                     </Button>
 
@@ -169,14 +169,18 @@
                     <Grid.RowDefinitions>
                         <RowDefinition Height="*" MinHeight="140"/>
                         <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="135" MinHeight="85"/>
+                        <RowDefinition Height="110" MinHeight="80"/>
                     </Grid.RowDefinitions>
 
-                    <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                        <StackPanel Margin="0,0,4,0">
+                    <Grid Grid.Row="0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" MinWidth="380"/>
+                            <ColumnDefinition Width="12"/>
+                            <ColumnDefinition Width="*" MinWidth="420"/>
+                        </Grid.ColumnDefinitions>
 
                             <!-- Origen: Individual / Lote como sub-pestañas -->
-                            <Border Style="{StaticResource CardPanel}" Padding="8,4,8,10">
+                            <Border Grid.Column="0" Style="{StaticResource CardPanel}" Padding="8,4,8,10" Margin="0">
                                 <TabControl Background="Transparent" SelectedIndex="{Binding SelectedSubTabIndex}">
                                     <TabItem Header="Archivo individual" FontSize="13" Padding="10,6">
                                         <StackPanel Margin="4,10,4,0" AllowDrop="True" DragOver="OnFileDragOver" Drop="OnSingleFileDrop">
@@ -297,17 +301,22 @@
                                 </TabControl>
                             </Border>
 
-                            <!-- Ajustes de calidad compartidos -->
-                            <Border Style="{StaticResource CardPanel}">
-                                <StackPanel>
+                            <!-- Ajustes de calidad compartidos: siempre visibles, con su propio desplazamiento -->
+                            <Border Grid.Column="2" Style="{StaticResource CardPanel}" Margin="0" Padding="0">
+                              <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                <StackPanel Margin="16,12,12,12">
                                     <TextBlock Text="Calidad y codificación (optimizado V5)" Style="{StaticResource SectionTitle}"/>
                                     <WrapPanel>
                                         <StackPanel Style="{StaticResource FieldGroup}">
-                                            <TextBlock Text="Formato:" Style="{StaticResource FieldLabel}"/>
-                                            <ComboBox SelectedValue="{Binding SelectedCodec}" SelectedValuePath="Content" Width="160">
+                                            <TextBlock Text="Códec de video:" Style="{StaticResource FieldLabel}"/>
+                                            <ComboBox SelectedValue="{Binding SelectedCodec}" SelectedValuePath="Content" Width="220" IsEnabled="{Binding IsVideoMode}">
                                                 <ComboBoxItem Content="H.264 (MP4)" IsSelected="True"/>
                                                 <ComboBoxItem Content="H.265 / HEVC (MP4)"/>
                                                 <ComboBoxItem Content="ProRes 422 HQ (MOV)"/>
+                                                <ComboBoxItem Content="VP9 (WebM, web)"/>
+                                                <ComboBoxItem Content="MPEG-4 Xvid (AVI, equipos antiguos)"/>
+                                                <ComboBoxItem Content="Copiar sin recodificar"/>
+                                                <ComboBoxItem Content="Pantalla LED 3:2 (Xvid 576×384, AVI)"/>
                                             </ComboBox>
                                         </StackPanel>
                                         <StackPanel Style="{StaticResource FieldGroup}">
@@ -325,7 +334,7 @@
                                         </StackPanel>
                                         <StackPanel Style="{StaticResource FieldGroup}">
                                             <TextBlock Text="Desentrelazado:" Style="{StaticResource FieldLabel}"/>
-                                            <ComboBox SelectedValue="{Binding SelectedDeinterlace}" SelectedValuePath="Content" Width="330">
+                                            <ComboBox SelectedValue="{Binding SelectedDeinterlace}" SelectedValuePath="Content" Width="300">
                                                 <ComboBoxItem Content="Inteligente (detectar por archivo)" IsSelected="True"/>
                                                 <ComboBoxItem Content="Desentrelazar -&gt; 50p (Recomendado ProRes / Doble de cuadros)"/>
                                                 <ComboBoxItem Content="Desentrelazar -&gt; 25p (Recomendado Blackmagic)"/>
@@ -335,11 +344,132 @@
                                         </StackPanel>
                                     </WrapPanel>
                                     <TextBlock Text="{Binding ScanTypeInfo}" Foreground="{StaticResource BrushTextSecondary}" FontSize="12" Margin="0,2,0,0" TextWrapping="Wrap"/>
-                                    <CheckBox Content="Incluir audio (mezcla estéreo 320 kbps)" IsChecked="{Binding IncludeAudio}" Foreground="{StaticResource BrushTextSecondary}" Margin="0,4,0,0"/>
+                                    <CheckBox Content="Incluir audio" IsChecked="{Binding IncludeAudio}" IsEnabled="{Binding IsVideoMode}" Foreground="{StaticResource BrushTextSecondary}" Margin="0,4,0,0"/>
+
+                                    <Border Height="1" Background="{StaticResource BrushBorder}" Margin="0,12,0,10"/>
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                                        <Path Style="{StaticResource BootstrapIcon}" Data="{StaticResource IconSliders}" Fill="{StaticResource BrushAccent}"/>
+                                        <TextBlock Text="Opciones avanzadas" FontWeight="SemiBold" FontSize="13.5" Foreground="{StaticResource BrushTextPrimary}" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                        <StackPanel>
+                                            <CheckBox Content="Solo extraer el audio (sin video)" IsChecked="{Binding AudioOnly}" Foreground="{StaticResource BrushTextPrimary}" Margin="0,0,0,8"
+                                                      ToolTip="Guarda solo la pista de audio como &lt;nombre&gt;_audio.mp3 / .m4a / .opus / .flac / .wav"/>
+
+                                            <TextBlock Text="VIDEO" Foreground="{StaticResource BrushTextMuted}" FontSize="11" FontWeight="SemiBold" Margin="0,2,0,4"/>
+                                            <WrapPanel IsEnabled="{Binding IsVideoMode}">
+                                                <StackPanel Style="{StaticResource FieldGroup}">
+                                                    <TextBlock Text="Contenedor:" Style="{StaticResource FieldLabel}"/>
+                                                    <ComboBox SelectedIndex="{Binding AdvContainerIndex}" Width="150"
+                                                              ToolTip="Si el contenedor no admite el códec elegido, se usa el adecuado automáticamente">
+                                                        <ComboBoxItem Content="Automático"/>
+                                                        <ComboBoxItem Content="MP4 (Universal)"/>
+                                                        <ComboBoxItem Content="MKV (Flexible)"/>
+                                                        <ComboBoxItem Content="MOV (Apple)"/>
+                                                        <ComboBoxItem Content="WebM (Web)"/>
+                                                        <ComboBoxItem Content="AVI"/>
+                                                    </ComboBox>
+                                                </StackPanel>
+                                                <StackPanel Style="{StaticResource FieldGroup}">
+                                                    <TextBlock Text="Resolución:" Style="{StaticResource FieldLabel}"/>
+                                                    <ComboBox SelectedIndex="{Binding AdvResolutionIndex}" Width="150"
+                                                              ToolTip="Se aplica al lado corto: sirve igual para videos horizontales y verticales">
+                                                        <ComboBoxItem Content="Original"/>
+                                                        <ComboBoxItem Content="4K (2160p)"/>
+                                                        <ComboBoxItem Content="1440p"/>
+                                                        <ComboBoxItem Content="1080p Full HD"/>
+                                                        <ComboBoxItem Content="720p HD"/>
+                                                        <ComboBoxItem Content="480p (WhatsApp)"/>
+                                                    </ComboBox>
+                                                </StackPanel>
+                                                <StackPanel Style="{StaticResource FieldGroup}">
+                                                    <TextBlock Text="Proporción:" Style="{StaticResource FieldLabel}"/>
+                                                    <ComboBox SelectedIndex="{Binding AdvAspectIndex}" Width="150">
+                                                        <ComboBoxItem Content="Original"/>
+                                                        <ComboBoxItem Content="16:9 (Horizontal)"/>
+                                                        <ComboBoxItem Content="9:16 (Vertical)"/>
+                                                        <ComboBoxItem Content="4:3"/>
+                                                        <ComboBoxItem Content="1:1 (Cuadrado)"/>
+                                                        <ComboBoxItem Content="3:2"/>
+                                                    </ComboBox>
+                                                </StackPanel>
+                                                <StackPanel Style="{StaticResource FieldGroup}">
+                                                    <TextBlock Text="Ajuste:" Style="{StaticResource FieldLabel}"/>
+                                                    <ComboBox SelectedIndex="{Binding AdvAspectFitIndex}" Width="190">
+                                                        <ComboBoxItem Content="Agregar franjas negras"/>
+                                                        <ComboBoxItem Content="Recortar los bordes"/>
+                                                    </ComboBox>
+                                                </StackPanel>
+                                                <StackPanel Style="{StaticResource FieldGroup}">
+                                                    <TextBlock Text="Cuadros:" Style="{StaticResource FieldLabel}"/>
+                                                    <ComboBox SelectedIndex="{Binding AdvFpsIndex}" Width="100">
+                                                        <ComboBoxItem Content="Original"/>
+                                                        <ComboBoxItem Content="24 fps"/>
+                                                        <ComboBoxItem Content="25 fps"/>
+                                                        <ComboBoxItem Content="30 fps"/>
+                                                        <ComboBoxItem Content="50 fps"/>
+                                                        <ComboBoxItem Content="60 fps"/>
+                                                    </ComboBox>
+                                                </StackPanel>
+                                            </WrapPanel>
+
+                                            <TextBlock Text="AUDIO" Foreground="{StaticResource BrushTextMuted}" FontSize="11" FontWeight="SemiBold" Margin="0,8,0,4"/>
+                                            <WrapPanel>
+                                                <StackPanel Style="{StaticResource FieldGroup}" Visibility="{Binding AudioOnly, Converter={StaticResource BoolToVis}}">
+                                                    <TextBlock Text="Formato de audio:" Style="{StaticResource FieldLabel}"/>
+                                                    <ComboBox SelectedIndex="{Binding AdvAudioOnlyFormatIndex}" Width="190">
+                                                        <ComboBoxItem Content="MP3 (Universal)"/>
+                                                        <ComboBoxItem Content="M4A / AAC (Apple, Android)"/>
+                                                        <ComboBoxItem Content="Opus (Mejor calidad por kbps)"/>
+                                                        <ComboBoxItem Content="FLAC (Sin pérdida)"/>
+                                                        <ComboBoxItem Content="WAV (Sin comprimir)"/>
+                                                    </ComboBox>
+                                                </StackPanel>
+                                                <StackPanel Style="{StaticResource FieldGroup}" Visibility="{Binding IsVideoMode, Converter={StaticResource BoolToVis}}">
+                                                    <TextBlock Text="Códec de audio:" Style="{StaticResource FieldLabel}"/>
+                                                    <ComboBox SelectedIndex="{Binding AdvAudioCodecIndex}" Width="170" IsEnabled="{Binding IncludeAudio}">
+                                                        <ComboBoxItem Content="AAC (Universal)"/>
+                                                        <ComboBoxItem Content="MP3"/>
+                                                        <ComboBoxItem Content="Opus (Web)"/>
+                                                        <ComboBoxItem Content="Copiar sin recodificar"/>
+                                                    </ComboBox>
+                                                </StackPanel>
+                                                <StackPanel Style="{StaticResource FieldGroup}">
+                                                    <TextBlock Text="Bitrate:" Style="{StaticResource FieldLabel}"/>
+                                                    <ComboBox SelectedIndex="{Binding AdvAudioBitrateIndex}" Width="120">
+                                                        <ComboBoxItem Content="320 kbps"/>
+                                                        <ComboBoxItem Content="256 kbps"/>
+                                                        <ComboBoxItem Content="192 kbps"/>
+                                                        <ComboBoxItem Content="128 kbps"/>
+                                                        <ComboBoxItem Content="96 kbps"/>
+                                                        <ComboBoxItem Content="64 kbps (Voz)"/>
+                                                    </ComboBox>
+                                                </StackPanel>
+                                                <StackPanel Style="{StaticResource FieldGroup}">
+                                                    <TextBlock Text="Canales:" Style="{StaticResource FieldLabel}"/>
+                                                    <ComboBox SelectedIndex="{Binding AdvAudioChannelsIndex}" Width="270">
+                                                        <ComboBoxItem Content="Estéreo (mezcla de todas las pistas)" ToolTip="Mezcla V5: combina hasta 8 canales en estéreo"/>
+                                                        <ComboBoxItem Content="Estéreo"/>
+                                                        <ComboBoxItem Content="Mono"/>
+                                                        <ComboBoxItem Content="Original"/>
+                                                    </ComboBox>
+                                                </StackPanel>
+                                                <StackPanel Style="{StaticResource FieldGroup}">
+                                                    <TextBlock Text="Frecuencia:" Style="{StaticResource FieldLabel}"/>
+                                                    <ComboBox SelectedIndex="{Binding AdvSampleRateIndex}" Width="130">
+                                                        <ComboBoxItem Content="Original"/>
+                                                        <ComboBoxItem Content="48 kHz"/>
+                                                        <ComboBoxItem Content="44.1 kHz"/>
+                                                        <ComboBoxItem Content="22.05 kHz (Voz)"/>
+                                                    </ComboBox>
+                                                </StackPanel>
+                                            </WrapPanel>
+                                            <TextBlock Text="Las opciones avanzadas se aplican al archivo individual y al procesamiento por lotes. Copiar sin recodificar ignora resolución, proporción y cuadros."
+                                                       Foreground="{StaticResource BrushTextMuted}" FontSize="11" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                                        </StackPanel>
                                 </StackPanel>
+                              </ScrollViewer>
                             </Border>
-                        </StackPanel>
-                    </ScrollViewer>
+                    </Grid>
 
                     <GridSplitter Grid.Row="1" Style="{StaticResource Splitter}"/>
 
@@ -364,8 +494,8 @@
                                     Margin="8,0,8,4" 
                                     ToolTip="Abrir la ubicación del archivo o carpeta de salida en el Explorador">
                                 <StackPanel Orientation="Horizontal">
-                                    <Path Style="{StaticResource BootstrapIcon}" Data="{StaticResource IconFolderOpen}" Fill="#15181E"/>
-                                    <TextBlock Text="Ir al archivo convertido" Foreground="#15181E" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                    <Path Style="{StaticResource BootstrapIcon}" Data="{StaticResource IconFolderOpen}" Fill="#FFFFFF"/>
+                                    <TextBlock Text="Ir al archivo convertido" Foreground="#FFFFFF" FontWeight="SemiBold" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </Button>
                         </WrapPanel>
@@ -648,8 +778,8 @@
                                         </StackPanel>
                                         <Button Style="{StaticResource PrimaryButtonStyle}" Command="{Binding StartScanCommand}" Margin="0,0,8,4">
                                             <StackPanel Orientation="Horizontal">
-                                                <Path Style="{StaticResource BootstrapIcon}" Data="{StaticResource IconPlay}" Fill="#15181E"/>
-                                                <TextBlock Text="Analizar" Foreground="#15181E" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                                <Path Style="{StaticResource BootstrapIcon}" Data="{StaticResource IconPlay}" Fill="#FFFFFF"/>
+                                                <TextBlock Text="Analizar" Foreground="#FFFFFF" FontWeight="SemiBold" VerticalAlignment="Center"/>
                                             </StackPanel>
                                         </Button>
                                         <Button Style="{StaticResource SecondaryButtonStyle}" Command="{Binding CancelScanCommand}" Margin="0,0,8,4">
@@ -772,8 +902,8 @@
                                             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="10,0,0,0">
                                                 <Button Style="{StaticResource PrimaryButtonStyle}" Command="{Binding StartScanCommand}" Margin="0,0,6,0">
                                                     <StackPanel Orientation="Horizontal">
-                                                        <Path Style="{StaticResource BootstrapIcon}" Data="{StaticResource IconPlay}" Fill="#15181E"/>
-                                                        <TextBlock Text="Buscar" Foreground="#15181E" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                                        <Path Style="{StaticResource BootstrapIcon}" Data="{StaticResource IconPlay}" Fill="#FFFFFF"/>
+                                                        <TextBlock Text="Buscar" Foreground="#FFFFFF" FontWeight="SemiBold" VerticalAlignment="Center"/>
                                                     </StackPanel>
                                                 </Button>
                                                 <Button Style="{StaticResource SecondaryButtonStyle}" Command="{Binding CancelScanCommand}">
@@ -851,13 +981,13 @@
                                             <TextBlock Grid.Column="0" Text="Calidad" Style="{StaticResource FieldLabel}" Margin="0,0,8,0"/>
                                             <ComboBox Grid.Column="1" ItemsSource="{Binding CompressionQualityList}" SelectedIndex="{Binding CompressionQualityIndex}"/>
                                             <TextBlock Grid.Column="2" Text="Destino" Style="{StaticResource FieldLabel}" Margin="14,0,8,0"/>
-                                            <ComboBox Grid.Column="3" ItemsSource="{Binding CompressionOutputList}" SelectedIndex="{Binding CompressionOutputIndex}"/>
+                                            <ComboBox Grid.Column="3" MinWidth="235" ItemsSource="{Binding CompressionOutputList}" SelectedIndex="{Binding CompressionOutputIndex}"/>
                                             <CheckBox Grid.Column="4" Content="Usar GPU" IsChecked="{Binding CompressionUseGpu}" Foreground="{StaticResource BrushTextSecondary}" VerticalAlignment="Center" Margin="14,0,0,0" ToolTip="Detecta automáticamente Nvidia (NVENC), AMD Radeon (AMF) o Intel (Quick Sync). Si no hay ninguna, usa CPU. ProRes siempre se codifica por CPU."/>
                                             <StackPanel Grid.Column="6" Orientation="Horizontal" Margin="12,0,0,0">
                                                 <Button Style="{StaticResource PrimaryButtonStyle}" Command="{Binding CompressSelectedCommand}" Margin="0,0,6,0">
                                                     <StackPanel Orientation="Horizontal">
-                                                        <Path Style="{StaticResource BootstrapIcon}" Data="{StaticResource IconPlay}" Fill="#15181E"/>
-                                                        <TextBlock Text="Comprimir marcados" Foreground="#15181E" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                                        <Path Style="{StaticResource BootstrapIcon}" Data="{StaticResource IconPlay}" Fill="#FFFFFF"/>
+                                                        <TextBlock Text="Comprimir marcados" Foreground="#FFFFFF" FontWeight="SemiBold" VerticalAlignment="Center"/>
                                                     </StackPanel>
                                                 </Button>
                                                 <Button Style="{StaticResource SecondaryButtonStyle}" Command="{Binding CancelCompressionCommand}">
@@ -984,8 +1114,8 @@
                                         <CheckBox Content="Prueba profunda de decodificación (ffmpeg probe)" IsChecked="{Binding DeepDecodeCheck}" Foreground="{StaticResource BrushTextSecondary}" VerticalAlignment="Center" Margin="0,0,16,0"/>
                                         <Button Style="{StaticResource PrimaryButtonStyle}" Command="{Binding StartScanCommand}" Margin="0,0,8,0">
                                             <StackPanel Orientation="Horizontal">
-                                                <Path Style="{StaticResource BootstrapIcon}" Data="{StaticResource IconPlay}" Fill="#15181E"/>
-                                                <TextBlock Text="Buscar videos rotos" Foreground="#15181E" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                                <Path Style="{StaticResource BootstrapIcon}" Data="{StaticResource IconPlay}" Fill="#FFFFFF"/>
+                                                <TextBlock Text="Buscar videos rotos" Foreground="#FFFFFF" FontWeight="SemiBold" VerticalAlignment="Center"/>
                                             </StackPanel>
                                         </Button>
                                         <Button Style="{StaticResource SecondaryButtonStyle}" Command="{Binding CancelScanCommand}" Margin="0,0,8,0">
@@ -1014,8 +1144,8 @@
                                             </Button>
                                             <Button Style="{StaticResource PrimaryButtonStyle}" Background="{StaticResource BrushWarning}" BorderBrush="{StaticResource BrushWarning}" Command="{Binding SendToRepairCommand}" CommandParameter="{Binding SelectedBrokenItem.FilePath}" ToolTip="Abrir este video en la pestaña de Recuperación ProRes">
                                                 <StackPanel Orientation="Horizontal">
-                                                    <Path Style="{StaticResource BootstrapIcon}" Data="{StaticResource IconWrench}" Fill="#15181E"/>
-                                                    <TextBlock Text="Enviar a Reparación ProRes" Foreground="#15181E" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                                    <Path Style="{StaticResource BootstrapIcon}" Data="{StaticResource IconWrench}" Fill="#1A1A1A"/>
+                                                    <TextBlock Text="Enviar a Reparación ProRes" Foreground="#1A1A1A" FontWeight="SemiBold" VerticalAlignment="Center"/>
                                                 </StackPanel>
                                             </Button>
                                         </WrapPanel>
@@ -1064,8 +1194,8 @@
                                         </StackPanel>
                                         <Button Style="{StaticResource PrimaryButtonStyle}" Command="{Binding StartScanCommand}" Margin="0,0,8,0">
                                             <StackPanel Orientation="Horizontal">
-                                                <Path Style="{StaticResource BootstrapIcon}" Data="{StaticResource IconPlay}" Fill="#15181E"/>
-                                                <TextBlock Text="Buscar videos pesados" Foreground="#15181E" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                                <Path Style="{StaticResource BootstrapIcon}" Data="{StaticResource IconPlay}" Fill="#FFFFFF"/>
+                                                <TextBlock Text="Buscar videos pesados" Foreground="#FFFFFF" FontWeight="SemiBold" VerticalAlignment="Center"/>
                                             </StackPanel>
                                         </Button>
                                         <Button Style="{StaticResource SecondaryButtonStyle}" Command="{Binding CancelScanCommand}">
@@ -1094,8 +1224,8 @@
                                             </Button>
                                             <Button Style="{StaticResource PrimaryButtonStyle}" Command="{Binding SendToConverterCommand}" CommandParameter="{Binding SelectedHeavyItem.FilePath}" ToolTip="Abrir este video en la pestaña de Conversión">
                                                 <StackPanel Orientation="Horizontal">
-                                                    <Path Style="{StaticResource BootstrapIcon}" Data="{StaticResource IconBolt}" Fill="#15181E"/>
-                                                    <TextBlock Text="Enviar a Convertir / Comprimir" Foreground="#15181E" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                                    <Path Style="{StaticResource BootstrapIcon}" Data="{StaticResource IconBolt}" Fill="#FFFFFF"/>
+                                                    <TextBlock Text="Enviar a Convertir / Comprimir" Foreground="#FFFFFF" FontWeight="SemiBold" VerticalAlignment="Center"/>
                                                 </StackPanel>
                                             </Button>
                                         </WrapPanel>
@@ -1138,8 +1268,8 @@
                                             <CheckBox Content="Comparar 2 carpetas distintas (Carpeta A vs Carpeta B)" IsChecked="{Binding CompareTwoFolders}" Foreground="{StaticResource BrushTextSecondary}" VerticalAlignment="Center" Margin="0,0,16,0"/>
                                             <Button Style="{StaticResource PrimaryButtonStyle}" Command="{Binding StartScanCommand}" Margin="0,0,8,0">
                                                 <StackPanel Orientation="Horizontal">
-                                                    <Path Style="{StaticResource BootstrapIcon}" Data="{StaticResource IconPlay}" Fill="#15181E"/>
-                                                    <TextBlock Text="Buscar duplicados" Foreground="#15181E" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                                    <Path Style="{StaticResource BootstrapIcon}" Data="{StaticResource IconPlay}" Fill="#FFFFFF"/>
+                                                    <TextBlock Text="Buscar duplicados" Foreground="#FFFFFF" FontWeight="SemiBold" VerticalAlignment="Center"/>
                                                 </StackPanel>
                                             </Button>
                                             <Button Style="{StaticResource SecondaryButtonStyle}" Command="{Binding CancelScanCommand}">
@@ -1228,7 +1358,7 @@
                 Grid.RowSpan="2"
                 Visibility="Collapsed"
                 IsHitTestVisible="False"
-                Background="#D8161920"
+                Background="#E0141414"
                 BorderBrush="{StaticResource BrushAccent}"
                 BorderThickness="2"
                 CornerRadius="10"

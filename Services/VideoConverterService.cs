@@ -34,7 +34,18 @@ public record ConversionJob(
     string Resolution = "original",
     bool UseTimeRange = false,
     string? StartTime = null,
-    string? EndTime = null
+    string? EndTime = null,
+    // ── Opciones avanzadas (equivalentes a la versión móvil) ──
+    string Container = "auto",          // auto | mp4 | mkv | mov | webm | avi
+    string AspectRatio = "original",    // original | 16:9 | 9:16 | 4:3 | 1:1 | 3:2
+    bool AspectCrop = false,            // false = franjas negras, true = recortar bordes
+    int? Fps = null,                    // null = original
+    string AudioCodec = "aac",          // aac | mp3 | opus | copy
+    int AudioBitrateKbps = 320,
+    string AudioChannels = "mix",       // mix (estéreo V5) | stereo | mono | original
+    int? SampleRate = null,             // null = original
+    bool AudioOnly = false,
+    string AudioOnlyFormat = "mp3"      // mp3 | m4a | opus | flac | wav
 );
 
 public class VideoConverterService
@@ -76,7 +87,13 @@ public class VideoConverterService
         string bk = $"{bitrate}M";
         string bufk = $"{bitrate * 2}M";
 
-        var chosenGpu = job.Gpu;
+        string codecKey = job.Codec.ToLowerInvariant();
+        var (ext, muxer, containerNote) = ResolveContainer(job);
+        output = Path.ChangeExtension(output, ext);
+        if (containerNote != null) onLog?.Invoke($"[Aviso] {containerNote}");
+
+        bool softwareOnly = job.AudioOnly || codecKey is "prores" or "vp9" or "xvid" or "copy" or "led";
+        var chosenGpu = softwareOnly ? HardwareGpuChoice.Cpu : job.Gpu;
         if (chosenGpu == HardwareGpuChoice.Auto)
         {
             chosenGpu = await DetectAvailableGpuAsync(cancellationToken);
@@ -87,11 +104,32 @@ public class VideoConverterService
         string encoder;
         var encOpts = new List<string>();
 
-        if (job.Codec.Equals("prores", StringComparison.OrdinalIgnoreCase))
+        if (codecKey == "copy")
+        {
+            encoder = "copy";
+        }
+        else if (codecKey == "led")
+        {
+            // Perfil Pantalla LED 3:2: Xvid 576×384 a 2433 kb/s, 30 fps, sin audio
+            encoder = "libxvid";
+            encOpts.AddRange(new[] { "-vtag", "XVID", "-profile:v", "1", "-level", "3", "-b:v", "2433k", "-maxrate", "2433k", "-bufsize", "4866k",
+                                     "-bf", "0", "-flags", "-qpel", "-mbd", "2", "-trellis", "2", "-cmp", "2", "-subcmp", "2" });
+        }
+        else if (codecKey == "vp9")
+        {
+            encoder = "libvpx-vp9";
+            encOpts.AddRange(new[] { "-b:v", bk, "-maxrate", bk, "-bufsize", bufk, "-deadline", "good", "-cpu-used", "2", "-row-mt", "1" });
+        }
+        else if (codecKey == "xvid")
+        {
+            encoder = "libxvid";
+            encOpts.AddRange(new[] { "-b:v", bk, "-maxrate", bk, "-bufsize", bufk });
+            if (muxer == "avi") encOpts.AddRange(new[] { "-vtag", "XVID" });
+        }
+        else if (codecKey == "prores")
         {
             encoder = "prores_ks";
             encOpts.AddRange(new[] { "-profile:v", "3", "-vendor", "apl0", "-pix_fmt", "yuv422p10le" });
-            output = Path.ChangeExtension(output, ".mov");
         }
         else if (job.Codec.Equals("h265", StringComparison.OrdinalIgnoreCase))
         {
@@ -110,7 +148,6 @@ public class VideoConverterService
                 encoder = "libx265";
                 encOpts.AddRange(new[] { "-b:v", bk, "-maxrate", bk, "-bufsize", bufk, "-preset", "medium", "-x265-params", "nal-hrd=cbr" });
             }
-            output = Path.ChangeExtension(output, ".mp4");
         }
         else // H.264
         {
@@ -157,7 +194,6 @@ public class VideoConverterService
                     "-preset", "medium"
                 });
             }
-            output = Path.ChangeExtension(output, ".mp4");
         }
 
         // Filtro de desentrelazado (yadif de v5)
@@ -183,26 +219,57 @@ public class VideoConverterService
                 break;
         }
 
-        if (!string.IsNullOrWhiteSpace(job.Resolution) && !job.Resolution.Equals("original", StringComparison.OrdinalIgnoreCase))
+        if (codecKey == "led")
         {
-            filters.Add($"scale={job.Resolution}");
-        }
-
-        if (job.Codec.Equals("prores", StringComparison.OrdinalIgnoreCase))
-        {
-            filters.Add("format=yuv422p10le");
+            // Encaja en 576×384 con franjas negras
+            filters.Add("scale=576:384:force_original_aspect_ratio=decrease");
+            filters.Add("pad=576:384:(ow-iw)/2:(oh-ih)/2:color=black");
+            filters.Add("setsar=1");
+            fpsSyncOpts = "-fps_mode cfr -r 30 ";
         }
         else
         {
-            filters.Add("format=yuv420p");
+            string? aspect = AspectFilter(job.AspectRatio, job.AspectCrop);
+            if (aspect != null) filters.Add(aspect);
+
+            if (int.TryParse(job.Resolution, out int shortSide) && shortSide > 0)
+            {
+                // Escala por el lado corto: sirve igual para horizontales y verticales
+                filters.Add($"scale='if(gt(iw,ih),-2,{shortSide})':'if(gt(iw,ih),{shortSide},-2)':flags=lanczos");
+            }
+            else if (!string.IsNullOrWhiteSpace(job.Resolution) && !job.Resolution.Equals("original", StringComparison.OrdinalIgnoreCase))
+            {
+                filters.Add($"scale={job.Resolution}");
+            }
+            if (aspect != null) filters.Add("setsar=1");
+
+            if (job.Fps is int fps && fps > 0) fpsSyncOpts = $"-fps_mode cfr -r {fps} ";
         }
 
-        string vf = filters.Count > 0 ? $"-vf \"{string.Join(",", filters)}\" " : "";
+        filters.Add(codecKey == "prores" ? "format=yuv422p10le" : "format=yuv420p");
 
-        // Opciones de audio (stereo pan mixer de v5)
-        string audioOpts = job.IncludeAudio
-            ? "-c:a aac -b:a 320k -ac 2 -af \"pan=stereo|c0=0.5*c0+0.5*c2+0.5*c4+0.5*c6|c1=0.5*c1+0.5*c3+0.5*c5+0.5*c7\" "
-            : "-an ";
+        string vf;
+        string videoOpts;
+        if (job.AudioOnly)
+        {
+            vf = string.Empty;
+            fpsSyncOpts = string.Empty;
+            videoOpts = "-vn -sn -dn -map 0:a:0? ";
+        }
+        else if (codecKey == "copy")
+        {
+            // Copia directa: sin filtros ni cambio de cuadros
+            vf = string.Empty;
+            fpsSyncOpts = string.Empty;
+            videoOpts = "-c:v copy ";
+        }
+        else
+        {
+            vf = $"-vf \"{string.Join(",", filters)}\" ";
+            videoOpts = $"-c:v {encoder} {string.Join(" ", encOpts)} ";
+        }
+
+        string audioOpts = BuildAudioOptions(job, codecKey, muxer);
 
         string timeOpts = "";
         double customCutDuration = 0;
@@ -215,8 +282,8 @@ public class VideoConverterService
             }
         }
 
-        string movflags = job.Codec.Equals("prores", StringComparison.OrdinalIgnoreCase) ? "" : "-movflags +faststart ";
-        string fmt = job.Codec.Equals("prores", StringComparison.OrdinalIgnoreCase) ? "mov" : "mp4";
+        string movflags = muxer is "mp4" or "mov" or "ipod" ? "-movflags +faststart " : "";
+        string fmt = muxer;
 
         // NOTA TÉCNICA: Colocar timeOpts DESPUÉS de -i garantiza que la cadena de desentrelazado
         // (yadif) decodifique con la cadencia de campos original intacta, evitando la inversión
@@ -225,12 +292,14 @@ public class VideoConverterService
                          + timeOpts
                          + vf
                          + fpsSyncOpts
-                         + $"-c:v {encoder} {string.Join(" ", encOpts)} "
+                         + videoOpts
                          + audioOpts
                          + movflags
                          + $"-f {fmt} \"{output}\"";
 
-        onLog?.Invoke($"[Inicio] Codificando con {encoder.ToUpperInvariant()} ({job.Codec.ToUpperInvariant()}) -> {Path.GetFileName(output)}");
+        onLog?.Invoke(job.AudioOnly
+            ? $"[Inicio] Extrayendo audio {job.AudioOnlyFormat.ToUpperInvariant()} -> {Path.GetFileName(output)}"
+            : $"[Inicio] Codificando con {encoder.ToUpperInvariant()} ({job.Codec.ToUpperInvariant()}, {muxer.ToUpperInvariant()}) -> {Path.GetFileName(output)}");
 
         // Obtener la duración total real con ffprobe antes de iniciar
         double inputDuration = await ProbeDurationSecondsAsync(input, cancellationToken);
@@ -262,7 +331,7 @@ public class VideoConverterService
             cancellationToken: cancellationToken);
 
         // Fallback automático por software si la aceleración por hardware (GPU) falla y la tarea no fue cancelada
-        if (exitCode != 0 && !cancellationToken.IsCancellationRequested && chosenGpu != HardwareGpuChoice.Cpu && !job.Codec.Equals("prores", StringComparison.OrdinalIgnoreCase))
+        if (exitCode != 0 && !cancellationToken.IsCancellationRequested && chosenGpu != HardwareGpuChoice.Cpu && !softwareOnly)
         {
             onLog?.Invoke($"[GPU] La codificación con aceleración {chosenGpu} falló (código {exitCode}). Reintentando automáticamente con procesamiento por CPU (software)...");
             var cpuJob = job with { Gpu = HardwareGpuChoice.Cpu };
@@ -348,6 +417,119 @@ public class VideoConverterService
                 }
             }
         }
+    }
+
+    // ───────────── Opciones avanzadas ─────────────
+
+    /// <summary>Contenedores compatibles con cada códec de video.</summary>
+    private static readonly Dictionary<string, string[]> ContainerCodecs = new()
+    {
+        ["mp4"] = ["h264", "h265", "copy"],
+        ["mov"] = ["h264", "h265", "prores", "copy"],
+        ["mkv"] = ["h264", "h265", "prores", "vp9", "xvid", "copy"],
+        ["webm"] = ["vp9", "copy"],
+        ["avi"] = ["xvid", "h264", "led", "copy"],
+    };
+
+    private static string DefaultContainer(string codecKey) => codecKey switch
+    {
+        "prores" => "mov",
+        "vp9" => "webm",
+        "xvid" or "led" => "avi",
+        _ => "mp4"
+    };
+
+    /// <summary>Extensión, muxer de ffmpeg y aviso (si se tuvo que corregir una combinación incompatible).</summary>
+    public static (string Ext, string Muxer, string? Note) ResolveContainer(ConversionJob job)
+    {
+        if (job.AudioOnly)
+        {
+            return job.AudioOnlyFormat.ToLowerInvariant() switch
+            {
+                "m4a" => (".m4a", "ipod", null),
+                "opus" => (".opus", "opus", null),
+                "flac" => (".flac", "flac", null),
+                "wav" => (".wav", "wav", null),
+                _ => (".mp3", "mp3", null)
+            };
+        }
+
+        string codecKey = job.Codec.ToLowerInvariant();
+        string container = job.Container.ToLowerInvariant();
+        string? note = null;
+        if (container == "auto" || !ContainerCodecs.ContainsKey(container)) container = DefaultContainer(codecKey);
+        else if (!ContainerCodecs[container].Contains(codecKey))
+        {
+            string fixedC = DefaultContainer(codecKey);
+            note = $"{container.ToUpperInvariant()} no admite {codecKey.ToUpperInvariant()}; se usa {fixedC.ToUpperInvariant()}.";
+            container = fixedC;
+        }
+        string muxer = container == "mkv" ? "matroska" : container;
+        return ("." + container, muxer, note);
+    }
+
+    /// <summary>Lleva el video a la proporción elegida con franjas negras o recortando bordes (medidas pares).</summary>
+    private static string? AspectFilter(string aspect, bool crop)
+    {
+        var parts = aspect.Split(':');
+        if (parts.Length != 2 || !int.TryParse(parts[0], out int w) || !int.TryParse(parts[1], out int h) || w <= 0 || h <= 0) return null;
+        string r = $"{w}/{h}", q = $"{h}/{w}";
+        return crop
+            ? $"crop='trunc(min(iw,ih*{r})/2)*2':'trunc(min(ih,iw*{q})/2)*2'"
+            : $"pad='ceil(max(iw,ih*{r})/2)*2':'ceil(max(ih,iw*{q})/2)*2':'(ow-iw)/2':'(oh-ih)/2':color=black";
+    }
+
+    private const string StereoMixFilter = "-af \"pan=stereo|c0=0.5*c0+0.5*c2+0.5*c4+0.5*c6|c1=0.5*c1+0.5*c3+0.5*c5+0.5*c7\" ";
+
+    private static string BuildAudioOptions(ConversionJob job, string codecKey, string muxer)
+    {
+        var sb = new StringBuilder();
+        string channels(string mixDefault) => job.AudioChannels.ToLowerInvariant() switch
+        {
+            "mono" => "-ac 1 ",
+            "stereo" => "-ac 2 ",
+            "original" => "",
+            _ => mixDefault
+        };
+
+        if (job.AudioOnly)
+        {
+            string fmt = job.AudioOnlyFormat.ToLowerInvariant();
+            (string enc, bool lossless) = fmt switch
+            {
+                "m4a" => ("aac", false),
+                "opus" => ("libopus", false),
+                "flac" => ("flac", true),
+                "wav" => ("pcm_s16le", true),
+                _ => ("libmp3lame", false)
+            };
+            sb.Append($"-c:a {enc} ");
+            if (!lossless) sb.Append($"-b:a {job.AudioBitrateKbps}k ");
+            sb.Append(channels("-ac 2 "));
+            int? rate = job.SampleRate;
+            if (fmt == "opus") rate = 48000; // Opus solo admite 48/24/16/12/8 kHz
+            if (rate is int r) sb.Append($"-ar {r} ");
+            if (fmt == "mp3") sb.Append("-id3v2_version 3 ");
+            return sb.ToString();
+        }
+
+        if (!job.IncludeAudio || codecKey == "led") return "-an ";
+
+        string a = job.AudioCodec.ToLowerInvariant();
+        // Ajustes de compatibilidad del contenedor
+        if (muxer == "webm" && a is not ("opus" or "copy")) a = "opus";
+        if (muxer == "avi" && a == "opus") a = "mp3";
+        if (muxer == "mov" && a == "opus") a = "aac";
+
+        if (a == "copy") return "-c:a copy ";
+
+        string encName = a switch { "mp3" => "libmp3lame", "opus" => "libopus", _ => "aac" };
+        sb.Append($"-c:a {encName} -b:a {job.AudioBitrateKbps}k ");
+        string ch = channels("-ac 2 " + StereoMixFilter);
+        sb.Append(ch);
+        int? sr = a == "opus" ? 48000 : job.SampleRate;
+        if (sr is int s2) sb.Append($"-ar {s2} ");
+        return sb.ToString();
     }
 
     private static string FormatTime(double totalSeconds)
