@@ -115,7 +115,8 @@ public class LibraryToolsViewModel : ViewModelBase
         }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
 
         SelectAllVisibleCommand = new RelayCommand(_ => SetSelection(FilteredOrientationVideos, true), _ => !IsCompressing);
-        SelectVertical4KCommand = new RelayCommand(_ => SelectVertical4K(), _ => !IsCompressing);
+        SelectVertical4KCommand = new RelayCommand(_ => SelectByOrientation("Vertical"), _ => !IsCompressing);
+        SelectHorizontal4KCommand = new RelayCommand(_ => SelectByOrientation("Horizontal"), _ => !IsCompressing);
         ClearSelectionCommand = new RelayCommand(_ => SetSelection(MetadataItems, false), _ => !IsCompressing);
         CompressSelectedCommand = new RelayCommand(async _ => await CompressSelectedAsync(), _ => !IsCompressing && !IsScanning && MetadataItems.Any(x => x.IsSelected));
         CancelCompressionCommand = new RelayCommand(_ => _compressCts?.Cancel(), _ => IsCompressing);
@@ -252,6 +253,7 @@ public class LibraryToolsViewModel : ViewModelBase
     public ICommand DeleteDuplicateCommand { get; }
     public ICommand SelectAllVisibleCommand { get; }
     public ICommand SelectVertical4KCommand { get; }
+    public ICommand SelectHorizontal4KCommand { get; }
     public ICommand ClearSelectionCommand { get; }
     public ICommand CompressSelectedCommand { get; }
     public ICommand CancelCompressionCommand { get; }
@@ -977,10 +979,10 @@ public class LibraryToolsViewModel : ViewModelBase
             it.IsSelected = selected && it.IsAbove1080p;
     }
 
-    private void SelectVertical4K()
+    private void SelectByOrientation(string orientation)
     {
         foreach (var it in MetadataItems)
-            it.IsSelected = it.IsAbove1080p && it.Orientation.Equals("Vertical", StringComparison.OrdinalIgnoreCase);
+            it.IsSelected = it.IsAbove1080p && it.Orientation.Equals(orientation, StringComparison.OrdinalIgnoreCase);
     }
 
     private void UpdateSelectionSummary()

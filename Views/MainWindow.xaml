@@ -954,6 +954,9 @@
                                                 <Button Style="{StaticResource SecondaryButtonStyle}" Command="{Binding SelectVertical4KCommand}" MinHeight="28" FontSize="12" Margin="0,0,6,0" ToolTip="Marca todos los videos verticales por encima de 1080p">
                                                     <TextBlock Text="Marcar verticales 4K" FontSize="12" VerticalAlignment="Center"/>
                                                 </Button>
+                                                <Button Style="{StaticResource SecondaryButtonStyle}" Command="{Binding SelectHorizontal4KCommand}" MinHeight="28" FontSize="12" Margin="0,0,6,0" ToolTip="Marca todos los videos horizontales por encima de 1080p">
+                                                    <TextBlock Text="Marcar horizontales 4K" FontSize="12" VerticalAlignment="Center"/>
+                                                </Button>
                                                 <Button Style="{StaticResource SecondaryButtonStyle}" Command="{Binding SelectAllVisibleCommand}" MinHeight="28" FontSize="12" Margin="0,0,6,0" ToolTip="Marca los videos visibles (según filtros) por encima de 1080p">
                                                     <TextBlock Text="Marcar visibles" FontSize="12" VerticalAlignment="Center"/>
                                                 </Button>
